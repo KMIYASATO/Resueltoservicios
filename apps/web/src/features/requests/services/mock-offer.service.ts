@@ -1,12 +1,11 @@
-import { professionals } from "@/data/home";
+import { matchProfessionals, type Professional } from "@/data/home";
 import type { Offer, PublicProfessionalData, ServiceRequest } from "../types/request.types";
 
 function isoAfter(minutes: number) {
   return new Date(Date.now() + minutes * 60_000).toISOString();
 }
 
-function publicProfessional(index: number): PublicProfessionalData {
-  const professional = professionals[index % professionals.length];
+function publicProfessional(professional: Professional): PublicProfessionalData {
   return {
     id: professional.id,
     name: professional.name,
@@ -31,8 +30,8 @@ export const mockOfferService = {
         availability: "Hoy por la tarde",
         proposedDate: request.preferredDate,
         proposedTimeWindow: request.preferredTime,
-        scopeIncluded: "Diagnóstico, revisión y reparación puntual si no requiere repuesto mayor.",
-        note: "Puedo revisar el problema y resolverlo en la misma visita si el alcance coincide.",
+        scopeIncluded: "Atención según el detalle de tu solicitud.",
+        note: "Podemos confirmar los detalles por el chat antes de la visita.",
         etaLabel: "18 min aprox.",
         responseLabel: "Respondió en 8 min",
         status: "sent",
@@ -41,44 +40,31 @@ export const mockOfferService = {
       };
     if (request.requestMode === "direct") return [directOffer];
 
-    return [
-      directOffer,
-      {
-        id: `offer-${request.id}-range`,
+    const alternatives = matchProfessionals(request.districtSlug, request.serviceSlug)
+      .filter((option) => option.id !== selected.id)
+      .slice(0, 2);
+    const offers: Offer[] = [directOffer];
+    for (const [index, professional] of alternatives.entries()) {
+      const diagnostic = index === 1 && request.serviceKind === "home";
+      offers.push({
+        id: `offer-${request.id}-${professional.id}`,
         requestId: request.id,
-        professional: publicProfessional(1),
-        pricingType: "price_range",
-        minAmount: base + 10,
-        maxAmount: base + 65,
-        availability: "Mañana temprano",
-        proposedDate: "Mañana",
-        proposedTimeWindow: "8 a. m. - 12 p. m.",
-        scopeIncluded: "Limpieza/revisión del punto, ajuste menor y recomendación de repuestos si aplica.",
-        note: "El rango depende de si hay que cambiar accesorios.",
-        etaLabel: "Zona cercana",
-        responseLabel: "Respondió en 14 min",
-        status: "sent",
-        createdAt: isoAfter(-4),
-        expiresAt: isoAfter(240)
-      },
-      {
-        id: `offer-${request.id}-diagnostic`,
-        requestId: request.id,
-        professional: publicProfessional(2),
-        pricingType: "diagnostic_visit",
-        diagnosticFee: 40,
-        availability: "Esta semana",
+        professional: publicProfessional(professional),
+        pricingType: diagnostic ? "diagnostic_visit" : "price_range",
+        ...(diagnostic ? { diagnosticFee: 40 } : { minAmount: base + 10 + index * 5, maxAmount: base + 65 }),
+        availability: professional.availability,
         proposedDate: request.preferredDate,
-        proposedTimeWindow: "6 p. m. - 9 p. m.",
-        scopeIncluded: "Visita diagnóstica y cotización final después de revisar en sitio.",
-        note: "Recomendado si el problema puede estar en el tablero o cableado interno.",
-        etaLabel: "35 min aprox.",
-        responseLabel: "Respondió en 21 min",
+        proposedTimeWindow: request.preferredTime,
+        scopeIncluded: diagnostic ? "Visita de diagnóstico y cotización en el lugar." : "Servicio según el alcance y la duración acordados.",
+        note: diagnostic ? "Confirma el alcance después de la revisión." : "El rango depende del tiempo que necesitemos.",
+        etaLabel: professional.etaLabel,
+        responseLabel: professional.responseTime,
         status: "sent",
-        createdAt: isoAfter(-2),
-        expiresAt: isoAfter(300)
-      }
-    ];
+        createdAt: isoAfter(-4 + index),
+        expiresAt: isoAfter(240)
+      });
+    }
+    return offers;
   },
   formatPrice(offer: Offer) {
     if (offer.pricingType === "fixed_price") return `S/ ${offer.amount}`;

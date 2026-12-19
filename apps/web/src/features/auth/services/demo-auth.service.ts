@@ -1,7 +1,7 @@
 import type { AuthIntent, ForgotPasswordValues, LoginValues, RegisterValues } from "../types/auth.types";
 import type { AuthService, AuthSession } from "./auth.service";
 
-const accountKey = "queda:demo-account";
+let registeredDemoAccount: DemoAccount | undefined;
 const sessionKey = "queda:demo-session";
 
 type DemoAccount = {
@@ -24,17 +24,6 @@ function wait() {
 
 function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
-}
-
-function readAccount() {
-  const stored = window.localStorage.getItem(accountKey);
-  if (!stored) return defaultDemoAccount;
-
-  try {
-    return JSON.parse(stored) as DemoAccount;
-  } catch {
-    return defaultDemoAccount;
-  }
 }
 
 function accountFromLogin(values: LoginValues): DemoAccount {
@@ -64,7 +53,7 @@ function saveSession(account: DemoAccount): AuthSession {
 export const demoAuthService: AuthService = {
   async signInWithEmail(values: LoginValues) {
     await wait();
-    const accounts = [readAccount(), defaultDemoAccount];
+    const accounts = [registeredDemoAccount ?? defaultDemoAccount, defaultDemoAccount];
     const account = accounts.find((item) => normalizeEmail(values.email) === normalizeEmail(item.email) && values.password === item.password) ?? accountFromLogin(values);
 
     return { ok: true, message: "Sesión demo iniciada.", session: saveSession(account) };
@@ -77,7 +66,7 @@ export const demoAuthService: AuthService = {
       password: values.password,
       accountIntent
     };
-    window.localStorage.setItem(accountKey, JSON.stringify(account));
+    registeredDemoAccount = account;
     return { ok: true, message: "Cuenta demo creada.", session: saveSession(account) };
   },
   async signInWithGoogle() {

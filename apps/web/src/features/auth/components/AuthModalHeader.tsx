@@ -25,6 +25,7 @@ export function AuthModalHeader({ mode }: { mode: AuthModalMode }) {
       <Image src={`${basePath}/queda-logo-transparent.png`} alt="Queda" width={122} height={44} className="h-8 w-auto object-contain" priority />
       <h2 className="mt-5 font-display text-2xl font-bold tracking-[-0.03em] text-brand-700" id="auth-modal-title">{content.title}</h2>
       <p className="mt-1 text-sm leading-6 text-neutral-600" id="auth-modal-description">{content.description}</p>
+      <p className="mt-2 text-sm text-brand-600">Modo de prueba. Usa datos ficticios y una contraseña de prueba.</p>
     </div>
   );
 }

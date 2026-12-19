@@ -100,13 +100,14 @@ export const mockRequestService = {
     return update(idValue, (request) => {
       if (!canTransition(request.status, "proposals_received")) return request;
       const offers = mockOfferService.generateOffers(request);
+      const summary = offers.length === 1 ? "Una propuesta recibida" : `${offers.length} propuestas recibidas`;
       return {
         ...request,
         status: "proposals_received",
         offers,
         updatedAt: now(),
-        timeline: [...request.timeline, timeline("3 propuestas recibidas", "Compara precio, disponibilidad, alcance, rating y respuesta antes de elegir.")],
-        messages: [...request.messages, mockChatService.createSystemMessage("Recibiste 3 propuestas. Puedes chatear antes de elegir.")]
+        timeline: [...request.timeline, timeline(summary, "Compara precio, disponibilidad, alcance, rating y respuesta antes de elegir.")],
+        messages: [...request.messages, mockChatService.createSystemMessage(`${summary}. Puedes chatear antes de elegir.`)]
       };
     });
   },

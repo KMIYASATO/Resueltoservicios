@@ -12,12 +12,8 @@ import { enabledDistricts, serviceOptions } from "@/data/serviceCatalog";
 import { cn } from "@/lib/cn";
 
 const filterGroups = [
-  { key: "fecha", label: "Fecha", options: ["Hoy", "Mañana", "Esta semana"] },
-  { key: "horario", label: "Horario", options: ["Mañana", "Tarde", "Noche"] },
-  { key: "precio", label: "Precio", options: ["Menor precio", "Precio medio"] },
-  { key: "rating", label: "Rating", options: ["4.8+", "4.7+"] },
-  { key: "disponibilidad", label: "Disponibilidad", options: ["Disponible hoy", "Esta semana"] },
-  { key: "verificacion", label: "Verificación", options: ["Identidad verificada"] }
+  { key: "rating", label: "Valoración mínima", options: ["4.8+", "4.7+"] },
+  { key: "disponibilidad", label: "Disponibilidad", options: ["Disponible hoy"] }
 ] as const;
 
 const sortOptions = [
@@ -47,12 +43,19 @@ export function ResultsContent() {
   const sort = searchParams.get("orden") ?? "recomendados";
   const selectedService = serviceOptions.find((service) => service.slug === serviceSlug && (!categorySlug || service.categorySlug === categorySlug));
   const selectedDistrict = enabledDistricts.find((district) => district.slug === districtSlug);
-  const serviceName = selectedService?.label ?? humanize(serviceSlug);
+  const serviceName = selectedService?.searchLabel ?? humanize(serviceSlug);
+  const searchQuery = new URLSearchParams({
+    categoria: selectedService?.categorySlug ?? "",
+    servicio: serviceSlug ?? "",
+    distrito: districtSlug ?? ""
+  }).toString();
   const districtName = selectedDistrict?.label ?? humanize(districtSlug);
-  const hasError = !categorySlug || !serviceSlug || !districtSlug;
+  const hasError = !selectedService || !districtSlug;
   const pricing = getPricingForService(serviceSlug);
   const districtEnabled = Boolean(selectedDistrict);
-  const matchedProfessionals = useMemo(() => matchProfessionals(districtSlug), [districtSlug]);
+  const matchedProfessionals = useMemo(() => selectedDistrict && selectedService
+    ? matchProfessionals(selectedDistrict.slug, selectedService.slug)
+    : [], [selectedDistrict, selectedService]);
 
   const visibleProfessionals = useMemo(() => {
     const activeFilters = filterGroups.flatMap((group) => searchParams.getAll(group.key));
@@ -82,8 +85,7 @@ export function ResultsContent() {
     const params = new URLSearchParams(searchParams.toString());
     const current = params.getAll(key);
     params.delete(key);
-    const nextValues = current.includes(value) ? current.filter((item) => item !== value) : [...current, value];
-    nextValues.forEach((item) => params.append(key, item));
+    if (!current.includes(value)) params.set(key, value);
     return `${basePath}/resultados/?${params.toString()}`;
   }
 
@@ -124,12 +126,12 @@ export function ResultsContent() {
     <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="grid gap-6">
         <div>
-          <Badge tone="brand">Resultados</Badge>
+          <Badge tone="brand">Resultados de demostración</Badge>
           <h1 className="mt-3 font-display text-4xl font-bold tracking-[-0.03em] text-neutral-950">
-            Profesionales de {serviceName} en {districtName}
+            {hasError ? "Encuentra un profesional" : `${serviceName} en ${districtName}`}
           </h1>
           <p className="mt-3 max-w-2xl leading-7 text-neutral-600">
-            {visibleProfessionals.length} profesionales compatibles para revisar opciones y enviar una solicitud.
+            Los perfiles y precios son de ejemplo. Puedes probar una solicitud sin realizar una reserva real.
           </p>
         </div>
 
@@ -145,9 +147,9 @@ export function ResultsContent() {
           </Card>
         ) : null}
 
-        <MainSearch />
+        <MainSearch compact className="mx-auto max-w-4xl" />
 
-        <div className="grid gap-4 lg:grid-cols-[1fr_auto] lg:items-center">
+        <div className="grid gap-4">
           <Card className="p-5">
             <p className="text-sm font-semibold text-brand-600">Precio referencial</p>
             <h2 className="mt-1 font-display text-2xl font-bold text-neutral-950">{pricing.baseRange}</h2>
@@ -172,8 +174,8 @@ export function ResultsContent() {
 
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           <div className="hidden lg:block">{filters}</div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            {visibleProfessionals.map((professional) => <ProfessionalCard key={professional.id} {...professional} />)}
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-2">
+            {visibleProfessionals.map((professional) => <ProfessionalCard key={professional.id} searchQuery={searchQuery} {...professional} />)}
             {visibleProfessionals.length === 0 ? (
               <Card className="col-span-full grid gap-3 p-8 text-center">
                 <SearchX className="mx-auto h-10 w-10 text-brand-600" />

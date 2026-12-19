@@ -1,5 +1,6 @@
 import { Armchair, BriefcaseBusiness, Building2, Car, GraduationCap, House, KeyRound, Languages, Music2, PanelsTopLeft, School, Sparkles, Sprout, WashingMachine, Zap } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { districts, services } from "./home";
 
 export type ServiceCategory = {
   label: string;
@@ -14,58 +15,50 @@ export type ServiceCategory = {
   }>;
 };
 
-export const serviceCategories: ServiceCategory[] = [
+const serviceIcons: Record<string, LucideIcon> = {
+  Armchair, BriefcaseBusiness, Building2, Car, House, KeyRound, Languages, Music2,
+  PanelsTopLeft, School, Sparkles, Sprout, WashingMachine, Zap
+};
+
+const categories = [
   {
     label: "Clases",
     slug: "clases",
     sheetTitle: "Clases",
     color: "#F18D9E",
-    icon: GraduationCap,
-    services: [
-      { label: "Colegio", slug: "colegio", icon: School },
-      { label: "Universidad", slug: "universidad", icon: BriefcaseBusiness },
-      { label: "Idiomas", slug: "idiomas", icon: Languages },
-      { label: "Música", slug: "musica", icon: Music2 }
-    ]
+    icon: GraduationCap
   },
   {
     label: "Limpieza",
     slug: "limpieza",
     sheetTitle: "Servicios de Limpieza",
     color: "#98DBC6",
-    icon: Sparkles,
-    services: [
-      { label: "Casa", slug: "casa", icon: House },
-      { label: "Oficinas", slug: "oficinas", icon: Building2 },
-      { label: "Ventanas", slug: "ventanas", icon: PanelsTopLeft },
-      { label: "Tapicería", slug: "tapiceria", icon: Armchair },
-      { label: "Auto", slug: "auto", icon: Car }
-    ]
+    icon: Sparkles
   },
   {
     label: "Hogar",
     slug: "hogar",
     sheetTitle: "Servicios de Hogar",
     color: "#5BC8AC",
-    icon: House,
-    services: [
-      { label: "Electricidad", slug: "electricidad", icon: Zap },
-      { label: "Electrodomésticos", slug: "electrodomesticos", icon: WashingMachine },
-      { label: "Cerrajería", slug: "cerrajeria", icon: KeyRound },
-      { label: "Jardinería", slug: "jardineria", icon: Sprout }
-    ]
+    icon: House
   }
 ];
 
-export const enabledDistricts = [
-  { label: "Miraflores", slug: "miraflores" },
-  { label: "San Isidro", slug: "san-isidro" },
-  { label: "San Borja", slug: "san-borja" }
-];
+export const serviceCategories: ServiceCategory[] = categories.map((category) => ({
+  ...category,
+  services: services
+    .filter((service) => service.category === category.label)
+    .map(({ name, slug, icon }) => ({ label: name, slug, icon: serviceIcons[icon] ?? category.icon }))
+}));
+
+export const enabledDistricts = districts
+  .filter((district) => district.enabled)
+  .map(({ name, slug }) => ({ label: name, slug }));
 
 export const serviceOptions = serviceCategories.flatMap((category) =>
   category.services.map((service) => ({
     label: service.label,
+    searchLabel: category.slug === "limpieza" ? `Limpieza de ${service.label.toLowerCase()}` : service.label,
     slug: service.slug,
     categoryLabel: category.label,
     categorySlug: category.slug,

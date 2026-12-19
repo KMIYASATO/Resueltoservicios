@@ -5,6 +5,7 @@ import { AuthTriggerButton } from "@/features/auth/components/AuthTriggerButton"
 
 export function ProfessionalCard({
   id,
+  searchQuery,
   name,
   specialty,
   rating,
@@ -17,6 +18,7 @@ export function ProfessionalCard({
   distanceLabel
 }: {
   id: string;
+  searchQuery: string;
   name: string;
   specialty: string;
   rating: string;
@@ -39,8 +41,8 @@ export function ProfessionalCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-display text-xl font-bold text-neutral-950">{name}</h3>
-            <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-3 py-1 text-xs font-semibold text-success-600" title="Queda confirmó la identidad y los datos de contacto del profesional.">
-              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" /> Identidad verificada
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-100 px-3 py-1 text-xs font-semibold text-brand-600" title="Este perfil es un ejemplo ficticio.">
+              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" /> Perfil de ejemplo
             </span>
           </div>
           <p className="mt-1 text-sm text-neutral-600">{specialty}</p>
@@ -63,9 +65,9 @@ export function ProfessionalCard({
           {availability}
         </span>
       </div>
-      <div className="grid gap-3 border-t border-neutral-200 pt-4 sm:grid-cols-[1fr_auto_auto] sm:items-center">
-        <span className="font-semibold text-neutral-950">{price}</span>
-        <ButtonLink href={`/profesionales/${id}`} variant="secondary">
+      <div className="grid gap-3 border-t border-neutral-200 pt-4 sm:grid-cols-[1fr_auto] sm:items-center">
+        <span className="font-semibold text-neutral-950 sm:col-span-2">{price}</span>
+        <ButtonLink href={`/profesionales/${id}/?${searchQuery}`} variant="secondary">
           Ver perfil
         </ButtonLink>
         <AuthTriggerButton auth={{ mode: "login", returnTo: `/reserva?profesional=${id}`, accountIntent: "customer", pendingAction: `request-service:${id}` }}>

@@ -1,71 +1,74 @@
 "use client";
 
-import { ArrowRight, BriefcaseBusiness } from "lucide-react";
-import { useEffect, useState } from "react";
+import { BriefcaseBusiness, Menu, UserRound, X } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { AuthTriggerButton } from "@/features/auth/components/AuthTriggerButton";
 import { useAuthModal } from "@/features/auth/hooks/useAuthModal";
-import { cn } from "@/lib/cn";
-import { MainSearch } from "./MainSearch";
 import { ResueltoLogo } from "./ResueltoLogo";
+
+const links = [
+  { href: "#servicios", label: "Servicios" },
+  { href: "#como-funciona", label: "Cómo funciona" },
+  { href: "#preguntas", label: "Preguntas frecuentes" }
+];
 
 export function SiteHeader() {
   const { session, signOut } = useAuthModal();
-  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+    if (!open) return;
+    function closeOutside(event: Event) {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [open]);
 
   return (
-    <header className={cn("sticky top-0 z-50 border-b bg-white/95 backdrop-blur transition-shadow duration-normal ease-standard", scrolled ? "border-neutral-200 shadow-sm" : "border-neutral-200/70")}>
-      <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-6 lg:px-8 min-[1100px]:min-h-[84px] min-[1100px]:flex-nowrap min-[1280px]:gap-x-6">
-        <div className="shrink-0">
+    <header ref={header} className="sticky top-0 z-50 border-b border-neutral-950/5 bg-white"
+      onKeyDown={(event) => {
+        if (open && event.key === "Escape") {
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}>
+      <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-2 px-4 sm:px-6 lg:h-20 lg:gap-8 lg:px-8 xl:gap-14">
+        <div className="-ml-3 w-28 shrink-0 min-[375px]:w-32 sm:-ml-4 sm:w-[158px]" onClick={() => setOpen(false)}>
           <ResueltoLogo compact />
         </div>
-
-        <div className="order-3 w-full md:flex md:justify-center min-[1100px]:order-none min-[1100px]:w-auto min-[1100px]:flex-1">
-          <MainSearch compact />
-        </div>
-
-        <div className="ml-auto hidden items-center gap-3 md:flex min-[1100px]:ml-0 min-[1280px]:gap-4">
-          <AuthTriggerButton auth={{ mode: "register", accountIntent: "professional", returnTo: "/profesionales/onboarding/", pendingAction: "professional-onboarding" }} variant="professional" className="group">
-            <BriefcaseBusiness className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
-            <span className="hidden text-left leading-tight min-[1280px]:grid">
-              <span className="text-[11px] font-semibold text-neutral-600">Para profesionales</span>
-              <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700">
-                Ofrecer servicios <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </span>
-            </span>
-            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 min-[1280px]:hidden">
-              Ofrecer servicios <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
+        <button ref={toggle} type="button" className="order-last grid size-11 place-items-center rounded-full hover:bg-brand-100 lg:hidden"
+          aria-expanded={open} aria-controls="site-nav" aria-label={open ? "Cerrar menú" : "Abrir menú"} onClick={() => setOpen(!open)}>
+          {open ? <X /> : <Menu />}
+        </button>
+        <nav id="site-nav" aria-label="Navegación principal"
+          className={`${open ? "flex" : "hidden"} absolute inset-x-0 top-full flex-col bg-white px-5 pb-4 text-[15px] font-medium shadow-md lg:static lg:flex lg:flex-1 lg:flex-row lg:items-center lg:gap-6 lg:p-0 lg:shadow-none xl:gap-9`}>
+          {links.map(({ href, label }) => (
+            <a key={href} className="py-3 hover:text-brand-600 hover:underline hover:underline-offset-4" href={href} onClick={() => setOpen(false)}>{label}</a>
+          ))}
+          <a href="#profesionales" className="flex items-center gap-2 py-3 font-semibold text-brand-600 hover:underline hover:underline-offset-4 lg:ml-auto" onClick={() => setOpen(false)}>
+            <BriefcaseBusiness aria-hidden="true" size={18} /> Ofrecer servicios
+          </a>
+          {session && <button type="button" onClick={() => { setOpen(false); void signOut(); }} className="py-3 text-left lg:hidden">Cerrar sesión</button>}
+        </nav>
+        {session ? (
+          <div className="ml-auto flex items-center gap-4 text-sm font-semibold">
+            <Link className="text-brand-600 hover:underline" href="/solicitudes/">Mis solicitudes</Link>
+            <button type="button" onClick={signOut} className="hidden rounded-full bg-brand-600 px-5 py-3 text-white lg:block">Salir</button>
+          </div>
+        ) : (
+          <AuthTriggerButton auth={{ mode: "login" }} onClick={() => setOpen(false)}
+            className="ml-auto whitespace-nowrap !rounded-full !px-3 !shadow-none sm:!px-6 sm:!text-[15px]">
+            <UserRound size={18} className="hidden sm:block" aria-hidden="true" /> Iniciar sesión
           </AuthTriggerButton>
-
-          <div className="hidden h-8 w-px bg-neutral-200 min-[1180px]:block" aria-hidden="true" />
-
-          {session ? (
-            <div className="flex items-center gap-2 rounded-full border border-brand-200 bg-brand-100 px-2 py-1">
-              <span className="max-w-32 truncate pl-2 text-sm font-semibold text-brand-700">{session.user.name}</span>
-              <button className="rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-brand-700 transition-colors hover:bg-neutral-50" type="button" onClick={signOut}>Salir</button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <AuthTriggerButton auth={{ mode: "login" }} variant="accountSecondary">Iniciar sesión</AuthTriggerButton>
-              <AuthTriggerButton auth={{ mode: "register" }} variant="accountPrimary">Registrarme</AuthTriggerButton>
-            </div>
-          )}
-        </div>
-
-        <div className="ml-auto md:hidden">
-          {session ? (
-            <button className="rounded-md border border-brand-600 bg-white px-3 py-2 text-sm font-semibold text-brand-600" type="button" onClick={signOut}>Salir</button>
-          ) : (
-            <AuthTriggerButton auth={{ mode: "login" }} variant="accountSecondary" className="px-3 text-sm">Cuenta</AuthTriggerButton>
-          )}
-        </div>
+        )}
       </div>
     </header>
   );

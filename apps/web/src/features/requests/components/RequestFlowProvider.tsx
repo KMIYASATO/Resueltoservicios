@@ -34,11 +34,11 @@ function mockAttachment(kind: AttachmentDraft["type"]): AttachmentDraft {
 
 function buildDraft(professionalId: string): RequestDraft {
   const params = new URLSearchParams(window.location.search);
-  const serviceSlug = params.get("servicio") ?? "electricidad";
-  const service = serviceOptions.find((item) => item.slug === serviceSlug) ?? serviceOptions.find((item) => item.slug === "electricidad") ?? serviceOptions[0];
-  const categorySlug = params.get("categoria") ?? service.categorySlug;
-  const district = findDistrict(params.get("distrito"));
   const professional = findProfessional(professionalId);
+  const options = serviceOptions.filter((item) => professional.serviceSlugs.some((slug) => slug === item.slug));
+  const service = options.find((item) => item.slug === params.get("servicio")) ?? options[0];
+  const categorySlug = service.categorySlug;
+  const district = findDistrict(professional.coverageDistricts.find((slug) => slug === params.get("distrito")) ?? professional.coverageDistricts[0]);
   const kind = getServiceKind(categorySlug);
   const address = mockAddressService.createDefault(district.slug, district.name);
   const urgency = kind === "home" ? "Hoy" : kind === "cleaning" ? "Mañana" : "";
@@ -49,7 +49,7 @@ function buildDraft(professionalId: string): RequestDraft {
     categorySlug,
     categoryLabel: getCategoryLabel(categorySlug),
     serviceSlug: service.slug,
-    serviceLabel: service.label,
+    serviceLabel: service.searchLabel,
     districtSlug: district.slug,
     districtLabel: district.name,
     returnTo: `${window.location.pathname}${window.location.search}`,

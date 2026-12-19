@@ -1,0 +1,94 @@
+.hero {
+  position: relative;
+  background: #edf9f5;
+}
+
+.photo {
+  position: relative;
+  height: clamp(170px, 53vw, 310px);
+  margin-bottom: -16px;
+  mask-image: linear-gradient(black 64%, transparent);
+}
+
+.photo img {
+  object-fit: cover;
+  object-position: 60% 10%;
+}
+
+.headline, .heading {
+  font-family: Manrope, Inter, system-ui, sans-serif;
+  font-weight: 750;
+  letter-spacing: -0.05em;
+  line-height: 1.06;
+}
+
+.heading {
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.15;
+}
+
+.headline {
+  margin-top: 16px;
+  font-size: clamp(2rem, 11vw, 3.75rem);
+}
+
+.headline > span {
+  color: #167761;
+}
+
+.underline {
+  position: relative;
+  white-space: nowrap;
+}
+
+.underline svg {
+  position: absolute;
+  left: 0;
+  bottom: -0.105em;
+  width: 101%;
+  height: 0.22em;
+  color: #59c9ac;
+}
+
+@media (min-width: 768px) {
+  .hero {
+    display: grid;
+    align-items: center;
+    min-height: min(39vw, 640px);
+  }
+
+  .photo {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(62%, 1120px);
+    height: 100%;
+    margin: 0;
+    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.12) 10%, black 36%);
+  }
+
+  .photo img {
+    object-position: 48% 12%;
+  }
+
+  .headline {
+    font-size: clamp(2.75rem, 5.35vw, 4.75rem);
+  }
+}
+
+@media (min-width: 1850px) {
+  .photo {
+    right: calc((100% - 1850px) / 2);
+    mask-image: linear-gradient(to right, transparent, black 36%, black 92%, transparent);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .photo {
+    width: 58%;
+    mask-image: linear-gradient(to right, transparent, black 32%);
+  }
+
+  .photo img {
+    object-position: 45% top;
+  }
+}

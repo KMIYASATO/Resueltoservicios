@@ -45,7 +45,7 @@ export const services: ServiceItem[] = [
     slug: "casa",
     description: "Limpieza para casas y departamentos.",
     price: "Desde S/ 60",
-    icon: "Sparkles",
+    icon: "House",
     category: "Limpieza"
   },
   {
@@ -114,21 +114,6 @@ export const services: ServiceItem[] = [
   }
 ];
 
-export const categoryGroups = [
-  {
-    title: "Clases",
-    items: ["Colegio", "Universidad", "Idiomas", "Música"]
-  },
-  {
-    title: "Limpieza",
-    items: ["Casa", "Oficinas", "Ventanas", "Tapicería", "Auto"]
-  },
-  {
-    title: "Hogar",
-    items: ["Electricidad", "Electrodomésticos", "Cerrajería", "Jardinería"]
-  }
-] as const;
-
 export const districts = [
   { name: "Miraflores", slug: "miraflores", enabled: true },
   { name: "San Isidro", slug: "san-isidro", enabled: true },
@@ -142,11 +127,12 @@ export const districts = [
 
 export const enabledDistrictSlugs = districts.filter((district) => district.enabled).map((district) => district.slug);
 
-export const professionals = [
+const sampleProfiles = [
   {
     id: "carlos-r",
     name: "Carlos Rojas",
     specialty: "Electricista domiciliario",
+    serviceSlugs: ["electricidad"],
     rating: "4.8",
     reviews: "36 opiniones",
     services: "82 servicios realizados",
@@ -169,7 +155,8 @@ export const professionals = [
   {
     id: "mariela-p",
     name: "Mariela Pérez",
-    specialty: "Limpieza de hogar",
+    specialty: "Limpieza del hogar y oficinas",
+    serviceSlugs: ["casa", "oficinas", "ventanas", "tapiceria"],
     rating: "4.9",
     reviews: "51 opiniones",
     services: "110 servicios realizados",
@@ -193,6 +180,7 @@ export const professionals = [
     id: "jorge-a",
     name: "Jorge Álvarez",
     specialty: "Electrodomésticos y hogar",
+    serviceSlugs: ["electrodomesticos", "electricidad"],
     rating: "4.7",
     reviews: "24 opiniones",
     services: "58 servicios realizados",
@@ -213,6 +201,27 @@ export const professionals = [
     repeatRisk: "Bajo"
   }
 ] as const;
+
+// Perfiles ficticios para recorrer el catálogo mientras se conecta el directorio.
+const additionalProfiles = [
+  { id: "ana-s", name: "Ana Soto", initials: "AS", specialty: "Jardinería", serviceSlugs: ["jardineria"] },
+  { id: "diego-c", name: "Diego Castro", initials: "DC", specialty: "Cerrajería", serviceSlugs: ["cerrajeria"] },
+  { id: "lucia-p", name: "Lucía Prado", initials: "LP", specialty: "Limpieza y tapicería", serviceSlugs: ["casa", "oficinas", "ventanas", "tapiceria", "auto"] },
+  { id: "marco-v", name: "Marco Vega", initials: "MV", specialty: "Electricidad y electrodomésticos", serviceSlugs: ["electricidad", "electrodomesticos"] },
+  { id: "sofia-r", name: "Sofía Ruiz", initials: "SR", specialty: "Clases particulares de matemáticas", serviceSlugs: ["colegio", "universidad"] },
+  { id: "julia-m", name: "Julia Mora", initials: "JM", specialty: "Clases de inglés", serviceSlugs: ["idiomas"] },
+  { id: "bruno-d", name: "Bruno Díaz", initials: "BD", specialty: "Clases de guitarra", serviceSlugs: ["musica"] }
+];
+
+export const professionals = [
+  ...sampleProfiles,
+  ...additionalProfiles.map((profile, index) => ({
+    ...sampleProfiles[index % sampleProfiles.length],
+    ...profile,
+    coverageDistricts: enabledDistrictSlugs,
+    zone: districts.filter((district) => district.enabled).map((district) => district.name).join(", ")
+  }))
+];
 
 export type Professional = (typeof professionals)[number];
 
@@ -280,12 +289,15 @@ export function getPricingForService(slug?: string | null) {
   return servicePricing.find((pricing) => pricing.category === service.category) ?? servicePricing[0];
 }
 
-export function matchProfessionals(districtSlug?: string | null) {
+export function matchProfessionals(districtSlug: string, serviceSlug: string) {
+  if (!enabledDistrictSlugs.some((slug) => slug === districtSlug)) return [];
   const selectedDistrict = findDistrict(districtSlug);
   const districtEnabled = Boolean(selectedDistrict.enabled);
 
   return professionals
-    .filter((professional) => professional.verificationStatus === "approved")
+    .filter((professional) => professional.verificationStatus === "approved"
+      && professional.serviceSlugs.some((slug) => slug === serviceSlug)
+      && professional.coverageDistricts.some((slug) => slug === districtSlug))
     .map((professional) => {
       const coversDistrict = (professional.coverageDistricts as readonly string[]).includes(selectedDistrict.slug);
       const availabilityScore = professional.availabilityStatus === "available" ? 34 : professional.availabilityStatus === "busy" ? 12 : 0;
@@ -309,16 +321,16 @@ export function matchProfessionals(districtSlug?: string | null) {
 
 export const steps = [
   {
-    title: "Busca el servicio",
-    text: "Selecciona el servicio, indica el distrito y confirma la búsqueda."
+    title: "Cuéntanos qué necesitas",
+    text: "Elige un servicio e indica en qué distrito de Lima lo necesitas."
   },
   {
     title: "Compara opciones",
-    text: "Revisa disponibilidad, precio estimado, experiencia y opiniones."
+    text: "Revisa los perfiles, las opiniones y los precios de tu zona."
   },
   {
     title: "Coordina la atención",
-    text: "Envía la solicitud y acuerda fecha, horario y contacto."
+    text: "Describe el trabajo y propón la fecha y hora que te convienen."
   }
 ] as const;
 
@@ -337,12 +349,16 @@ export const benefits = [
 
 export const faqs = [
   {
+    question: "¿En qué distritos puedo buscar?",
+    answer: "Puedes explorar los servicios de " + new Intl.ListFormat("es-PE").format(districts.filter((district) => district.enabled).map((district) => district.name)) + "."
+  },
+  {
     question: "¿Qué ocurre después de enviar una solicitud?",
-    answer: "El profesional revisa el detalle, confirma si puede atenderte o propone otra opción de horario."
+    answer: "Por ahora, las solicitudes son de prueba y se guardan en este navegador. Puedes revisar el proceso en Mis solicitudes sin contratar un servicio real."
   },
   {
     question: "¿Cuándo se comparten mis datos de contacto?",
-    answer: "Se comparten cuando corresponde avanzar con la coordinación de la atención."
+    answer: "El contacto se habilita al elegir una propuesta. Para probar el proceso, utiliza datos ficticios."
   },
   {
     question: "¿El profesional puede proponer otro horario?",

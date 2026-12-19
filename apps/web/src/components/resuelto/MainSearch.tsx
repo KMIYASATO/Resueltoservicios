@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, MapPin, Search } from "lucide-react";
+import { Check, MapPin, Search, Wrench } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { ReactNode, RefObject } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +23,7 @@ const SEARCH_PANEL_OPEN_EVENT = "queda:search-panel-open";
 
 const searchServiceOptions: Option[] = serviceOptions.map((service) => ({
   value: service.slug,
-  label: service.label,
+  label: service.searchLabel,
   meta: service.categoryLabel,
   categorySlug: service.categorySlug
 }));
@@ -36,10 +36,6 @@ function normalizeSearch(value: string) {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-}
-
-function isDesktopViewport() {
-  return typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches;
 }
 
 function clamp(value: number, min: number, max: number) {
@@ -58,7 +54,6 @@ function SearchCombobox({
   placeholder,
   inputRef,
   inputName,
-  onFocusOpen,
   onSelectComplete,
   compact = false,
   kind
@@ -74,7 +69,6 @@ function SearchCombobox({
   placeholder: string;
   inputRef?: RefObject<HTMLInputElement | null>;
   inputName: string;
-  onFocusOpen?: () => boolean;
   onSelectComplete?: (option: Option) => void;
   compact?: boolean;
   kind: "service" | "district";
@@ -92,14 +86,14 @@ function SearchCombobox({
   const previousQueryRef = useRef(query);
 
   useEffect(() => {
-    setQuery(value?.label ?? "");
+    if (value) setQuery(value.label);
   }, [value]);
 
   const filtered = useMemo(() => {
     const normalized = normalizeSearch(query);
-    if (!normalized) return options;
+    if (!normalized || query === value?.label) return options;
     return options.filter((option) => normalizeSearch(option.label).includes(normalized) || normalizeSearch(option.meta).includes(normalized));
-  }, [options, query]);
+  }, [options, query, value]);
 
   const listboxId = `${id}-listbox`;
   const activeId = filtered[activeIndex] ? `${id}-option-${activeIndex}` : undefined;
@@ -207,24 +201,26 @@ function SearchCombobox({
   function selectOption(option: Option) {
     onChange(option);
     setQuery(option.label);
-    onOpenChange(false);
     if (onSelectComplete) {
+      onOpenChange(false);
       onSelectComplete(option);
       return;
     }
     resolvedInputRef.current?.focus();
+    onOpenChange(false);
   }
 
   return (
     <div className="relative min-w-0 flex-1">
-      <label ref={triggerRef} className={cn("grid cursor-text", compact ? "gap-0.5 px-3 py-2.5 sm:px-4" : "gap-1 px-4 py-3")} htmlFor={id}>
-        <span className={cn("font-semibold text-neutral-600", compact ? "text-[10px] leading-4" : "text-xs")}>{label}</span>
-        <span className={cn("flex items-center text-neutral-950", compact ? "gap-1.5" : "gap-2")}>
-          {icon}
+      <label ref={triggerRef} className={cn("grid cursor-text", compact ? "grid-cols-[auto_1fr] items-center gap-x-3 gap-y-0.5 rounded-md px-3 py-2 focus-within:ring-2 focus-within:ring-brand-500 sm:px-4" : "gap-1 px-4 py-3")} htmlFor={id}>
+        <span className={cn("font-semibold text-neutral-600", compact ? "col-start-2 text-[13px] leading-5 text-brand-700" : "text-xs")}>{label}</span>
+        {compact && <span className="col-start-1 row-start-1 row-end-3">{icon}</span>}
+        <span className="flex min-w-0 items-center gap-2 text-neutral-950">
+          {!compact && icon}
           <input
             ref={resolvedInputRef}
             id={id}
-            className={cn("w-full min-w-0 bg-transparent font-semibold outline-none placeholder:font-normal placeholder:text-neutral-400", compact ? "text-[15px] leading-5 placeholder:text-[#7B9089]" : "text-base")}
+            className={cn("w-full min-w-0 bg-transparent font-semibold outline-none placeholder:font-normal placeholder:text-neutral-400", compact ? "text-base leading-5 placeholder:!text-neutral-600" : "text-base")}
             name={inputName}
             autoComplete="off"
             autoCorrect="off"
@@ -236,10 +232,11 @@ function SearchCombobox({
             aria-activedescendant={open ? activeId : undefined}
             placeholder={placeholder}
             value={query}
-            onFocus={() => {
-              if (onFocusOpen?.() === false) return;
+            onFocus={(event) => {
+              event.currentTarget.select();
               onOpenChange(true);
             }}
+            onClick={() => onOpenChange(true)}
             onChange={(event) => {
               setQuery(event.target.value);
               onChange(null);
@@ -274,7 +271,7 @@ function SearchCombobox({
               if (event.key === "Enter" && open && filtered[activeIndex]) {
                 event.preventDefault();
                 selectOption(filtered[activeIndex]);
-              } else if (event.key === "Enter" && !open) {
+              } else if (event.key === "Enter" && !open && !value) {
                 event.preventDefault();
                 onOpenChange(true);
               }
@@ -364,7 +361,7 @@ function SearchCombobox({
               </button>
             )) : null}
             {filtered.length === 0 ? (
-              <div className="rounded-md bg-neutral-50 px-3 py-4 text-sm text-neutral-600">No encontramos ese resultado habilitado.</div>
+              <div className="rounded-md bg-neutral-50 px-3 py-4 text-sm text-neutral-600">No hay coincidencias. Prueba con otro término.</div>
             ) : null}
           </div>
         </div>
@@ -378,7 +375,6 @@ export function MainSearch({ className, compact = false }: { className?: string;
   const pathname = usePathname();
   const serviceInputRef = useRef<HTMLInputElement>(null);
   const districtInputRef = useRef<HTMLInputElement>(null);
-  const suppressNextDistrictOpenRef = useRef(false);
   const [service, setService] = useState<Option | null>(null);
   const [district, setDistrict] = useState<Option | null>(null);
   const [openPanel, setOpenPanel] = useState<OpenSearchPanel>(null);
@@ -405,13 +401,8 @@ export function MainSearch({ className, compact = false }: { className?: string;
   }
 
   const focusDistrictAfterService = useCallback(() => {
-    if (isDesktopViewport()) {
-      setOpenPanel("district");
-    } else {
-      suppressNextDistrictOpenRef.current = true;
-      setOpenPanel(null);
-    }
-    requestAnimationFrame(() => districtInputRef.current?.focus());
+    setOpenPanel("district");
+    districtInputRef.current?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
@@ -439,7 +430,13 @@ export function MainSearch({ className, compact = false }: { className?: string;
   }, [focusDistrictAfterService]);
 
   useEffect(() => {
-    closeSearchPanel();
+    const reset = () => {
+      setLoading(false);
+      closeSearchPanel();
+    };
+    reset();
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
   }, [closeSearchPanel, pathname]);
 
   useEffect(() => {
@@ -457,9 +454,11 @@ export function MainSearch({ className, compact = false }: { className?: string;
 
   return (
     <form
+      role="search"
+      aria-label="Buscar profesionales"
       className={cn(
         compact
-          ? "mx-auto grid w-full max-w-[650px] gap-2 rounded-[20px] border border-neutral-200 bg-white p-1.5 shadow-sm md:min-h-[58px] md:grid-cols-[40fr_37fr_23fr] md:items-stretch md:gap-0 lg:max-w-[560px] xl:max-w-[620px] 2xl:max-w-[650px]"
+          ? "grid w-full gap-2 rounded-[20px] bg-white p-2 shadow-[0_8px_32px_rgba(19,72,60,0.13),0_1px_4px_rgba(19,72,60,0.07)] sm:grid-cols-[1.14fr_1fr_auto] sm:items-center sm:gap-0 sm:p-2.5"
           : "mx-auto grid w-full max-w-5xl gap-3 rounded-[26px] border border-neutral-200 bg-white p-3 shadow-lg md:min-h-[72px] md:grid-cols-[1.25fr_1fr_auto] md:items-stretch md:gap-0 md:rounded-[20px] md:p-2 md:shadow-md",
         className
       )}
@@ -485,11 +484,11 @@ export function MainSearch({ className, compact = false }: { className?: string;
       <input type="hidden" name="servicio" value={service?.value ?? ""} />
       <input type="hidden" name="distrito" value={district?.value ?? ""} />
 
-      <div className={cn(compact ? "rounded-[16px] bg-neutral-50 md:rounded-l-[16px] md:rounded-r-none md:bg-white md:[box-shadow:inset_-1px_0_0_#DCE9E5]" : "rounded-2xl bg-neutral-50 ring-1 ring-neutral-100 md:rounded-r-none md:bg-white md:ring-0 md:[box-shadow:inset_-1px_0_0_#DCE9E5]")}>
+      <div className={cn(compact ? "min-w-0 rounded-md bg-neutral-50 sm:rounded-none sm:border-r sm:border-neutral-200 sm:bg-white" : "rounded-2xl bg-neutral-50 ring-1 ring-neutral-100 md:rounded-r-none md:bg-white md:ring-0 md:[box-shadow:inset_-1px_0_0_#DCE9E5]")}>
         <SearchCombobox
           id="service-search"
-          label={compact ? "SERVICIO" : "¿Qué servicio estás buscando?"}
-          icon={<Search aria-hidden="true" className={cn("text-brand-600", compact ? "h-4 w-4" : "h-5 w-5")} />}
+          label={compact ? "Servicio" : "¿Qué servicio estás buscando?"}
+          icon={compact ? <Wrench size={22} aria-hidden="true" className="text-brand-600" /> : <Search size={20} aria-hidden="true" className="text-brand-600" />}
           options={searchServiceOptions}
           value={service}
           onChange={setService}
@@ -504,11 +503,11 @@ export function MainSearch({ className, compact = false }: { className?: string;
         />
       </div>
 
-      <div className={cn(compact ? "rounded-[16px] bg-neutral-50 md:rounded-none md:bg-white" : "rounded-2xl bg-neutral-50 ring-1 ring-neutral-100 md:rounded-none md:bg-white md:ring-0")}>
+      <div className={cn(compact ? "min-w-0 rounded-md bg-neutral-50 sm:bg-white" : "rounded-2xl bg-neutral-50 ring-1 ring-neutral-100 md:rounded-none md:bg-white md:ring-0")}>
         <SearchCombobox
           id="district-search"
-          label={compact ? "DISTRITO" : "¿Dónde necesitas el servicio?"}
-          icon={<MapPin aria-hidden="true" className={cn("text-brand-600", compact ? "h-4 w-4" : "h-5 w-5")} />}
+          label={compact ? "Distrito" : "¿Dónde necesitas el servicio?"}
+          icon={<MapPin aria-hidden="true" className={cn("text-brand-600", compact ? "size-[23px]" : "size-5")} />}
           options={districtOptions}
           value={district}
           onChange={setDistrict}
@@ -517,18 +516,13 @@ export function MainSearch({ className, compact = false }: { className?: string;
           placeholder={compact ? "Elige tu distrito" : "Selecciona tu distrito"}
           inputRef={districtInputRef}
           inputName="queda-district-search"
-          onFocusOpen={() => {
-            if (!suppressNextDistrictOpenRef.current) return true;
-            suppressNextDistrictOpenRef.current = false;
-            return false;
-          }}
           compact={compact}
           kind="district"
         />
       </div>
 
-      <Button className={cn(compact ? "h-[46px] min-h-[46px] w-full rounded-[15px] px-4 text-sm text-white shadow-none md:h-full md:min-h-[46px] md:px-5" : "min-h-[60px] w-full rounded-2xl bg-brand-600 px-7 text-base text-white shadow-sm hover:bg-brand-800 disabled:bg-neutral-200 disabled:text-neutral-700 md:h-full md:min-h-full md:w-auto md:min-w-[216px] md:rounded-lg md:px-8")} type="submit" disabled={loading} loading={loading} aria-describedby="main-search-help">
-        {compact ? "Buscar" : "Buscar profesionales"}
+      <Button className={cn(compact ? "min-h-[50px] w-full !rounded-[14px] !text-base sm:h-full sm:min-w-[130px] lg:min-w-[142px]" : "min-h-[60px] w-full rounded-2xl bg-brand-600 px-7 text-base text-white shadow-sm hover:bg-brand-800 disabled:bg-neutral-200 disabled:text-neutral-700 md:h-full md:min-h-full md:w-auto md:min-w-[216px] md:rounded-lg md:px-8")} type="submit" disabled={loading} loading={loading} aria-describedby="main-search-help">
+        {compact ? <span className="flex items-center gap-2"><Search size={20} aria-hidden="true" /> Buscar</span> : "Buscar profesionales"}
       </Button>
       <p id="main-search-help" className={cn("px-2 text-left text-sm font-medium text-neutral-600 md:col-span-3", compact ? "sr-only" : undefined)} aria-live="polite">
         {helperText}

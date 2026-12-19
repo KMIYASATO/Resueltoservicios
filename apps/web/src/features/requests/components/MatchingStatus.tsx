@@ -14,7 +14,7 @@ export function MatchingStatus({ request, onChange }: { request: ServiceRequest;
       <h2 className="mt-3 font-display text-2xl font-bold text-neutral-950">{isMulti ? "Esperando propuestas" : `Esperando respuesta de ${request.professional.name.split(" ")[0]}`}</h2>
       <p className="mt-1 text-sm leading-6 text-neutral-700">{isMulti ? `${request.offers.length} propuestas recibidas. Los profesionales solo ven distrito, zona aproximada, fotos y detalle.` : "Puedes chatear por Queda mientras responde. El contacto externo aún está bloqueado."}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        {isMulti ? <Button type="button" onClick={() => { const next = mockRequestService.receiveMockOffers(request.id); if (next) onChange(next); }}>Simular 3 propuestas</Button> : <Button type="button" onClick={() => { const next = mockRequestService.receiveMockOffers(request.id); if (next) onChange(next); }}>Simular propuesta de {request.professional.name.split(" ")[0]}</Button>}
+        {isMulti ? <Button type="button" onClick={() => { const next = mockRequestService.receiveMockOffers(request.id); if (next) onChange(next); }}>Simular propuestas</Button> : <Button type="button" onClick={() => { const next = mockRequestService.receiveMockOffers(request.id); if (next) onChange(next); }}>Simular propuesta de {request.professional.name.split(" ")[0]}</Button>}
         <Button type="button" variant="secondary" onClick={() => { const next = mockRequestService.expireOffers(request.id); if (next) onChange(next); }}>Simular 0 propuestas</Button>
       </div>
     </div>
