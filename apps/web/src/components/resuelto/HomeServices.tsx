@@ -9,12 +9,13 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const featuredSlugs = ["casa", "electricidad", "jardineria", "cerrajeria", "electrodomesticos", "tapiceria"];
 const featured = featuredSlugs.flatMap((slug) => serviceOptions.filter((service) => service.slug === slug));
 
-function selectService(slug: string) {
+export function selectService(slug: string) {
   const service = serviceOptions.find((item) => item.slug === slug);
   if (!service) return;
   const search = document.getElementById("buscar");
-  if (search && search.getBoundingClientRect().top < 90) {
-    search.scrollIntoView({ block: "center", behavior: "instant" });
+  const bounds = search?.getBoundingClientRect();
+  if (bounds && (bounds.top < 90 || bounds.bottom > window.innerHeight)) {
+    search?.scrollIntoView({ block: "center", behavior: "instant" });
   }
   window.dispatchEvent(new CustomEvent(SERVICE_SELECTED_EVENT, {
     detail: { serviceSlug: slug, categorySlug: service.categorySlug, categoryLabel: service.categoryLabel, serviceLabel: service.label }

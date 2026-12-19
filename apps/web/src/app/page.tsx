@@ -1,5 +1,5 @@
 import { CalendarCheck, ListChecks, MapPin, Search } from "lucide-react";
-import Image from "next/image";
+import { ServiceHouse } from "@/components/resuelto/ServiceHouse";
 import Link from "next/link";
 import { FaqAccordion } from "@/components/resuelto/FaqAccordion";
 import { HomeServices, QuickServices } from "@/components/resuelto/HomeServices";
@@ -10,7 +10,6 @@ import { faqs, steps } from "@/data/home";
 import { ProfessionalAccess } from "@/components/resuelto/ProfessionalAccess";
 import styles from "./home.module.css";
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const stepIcons = [Search, ListChecks, CalendarCheck];
 
 export default function HomePage() {
@@ -19,28 +18,28 @@ export default function HomePage() {
       <SiteHeader />
       <main id="contenido">
         <section className={styles.hero} aria-labelledby="headline">
-          <div className={styles.photo}>
-            <Image priority fill unoptimized src={`${basePath}/home/portada.webp`} alt="" />
-          </div>
-          <div className="relative mx-auto w-full max-w-7xl px-4 pb-9 sm:px-6 md:py-14 lg:px-8 xl:py-[72px]">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-brand-600">
-              <MapPin size={17} aria-hidden="true" /> Lima Metropolitana
-            </p>
-            <h1 id="headline" className={styles.headline}>
-              Tu hogar, en<br />
-              <span>buenas <span className={styles.underline}>manos.
-                <svg aria-hidden="true" viewBox="0 0 240 18" preserveAspectRatio="none">
-                  <path d="M2 14Q91 -7 227 6Q239 8 239 13Q236 15 227 14Q115 5 6 18Q0 18 2 14" fill="currentColor" />
-                </svg>
-              </span></span>
-            </h1>
-            <p className="mt-6 max-w-[29rem] text-base leading-relaxed text-neutral-700 md:max-w-[48%] lg:text-xl lg:leading-[1.5] xl:max-w-[510px]">
-              Encuentra profesionales en tu distrito, compara precios y coordina el servicio que necesitas.
-            </p>
-            <div id="buscar" className="mt-7 max-w-[670px] lg:mt-8">
-              <MainSearch compact />
+          <div className={styles.layout}>
+            <div className={styles.intro}>
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-brand-600">
+                <MapPin size={17} aria-hidden="true" /> Lima Metropolitana
+              </p>
+              <h1 id="headline" className={styles.headline}>
+                Tu hogar, en<br />
+                <span>buenas <span className={styles.underline}>manos.
+                  <svg aria-hidden="true" viewBox="0 0 240 18" preserveAspectRatio="none">
+                    <path d="M2 14Q91 -7 227 6Q239 8 239 13Q236 15 227 14Q115 5 6 18Q0 18 2 14" fill="currentColor" />
+                  </svg>
+                </span></span>
+              </h1>
+              <p className={styles.description}>
+                Encuentra profesionales en tu distrito, compara precios y coordina el servicio que necesitas.
+              </p>
             </div>
-            <QuickServices />
+            <ServiceHouse />
+            <div id="buscar" className={styles.search}>
+              <MainSearch compact />
+              <QuickServices />
+            </div>
           </div>
         </section>
 

@@ -1,18 +1,38 @@
 .hero {
-  position: relative;
   background: #edf9f5;
 }
 
-.photo {
-  position: relative;
-  height: clamp(170px, 53vw, 310px);
-  margin-bottom: -16px;
-  mask-image: linear-gradient(black 64%, transparent);
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  max-width: 85rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 2rem;
 }
 
-.photo img {
-  object-fit: cover;
-  object-position: 60% 10%;
+.intro {
+  text-align: center;
+}
+
+.intro > p:first-child {
+  justify-content: center;
+}
+
+.description {
+  display: none;
+  color: var(--color-neutral-700);
+  max-width: 28em;
+  line-height: 1.55;
+  margin-top: 1.3rem;
+  font-size: clamp(1rem, 1.34vw, 1.16rem);
+}
+
+.search {
+  min-width: 0;
+  width: 100%;
+  max-width: 42rem;
+  justify-self: center;
 }
 
 .headline, .heading {
@@ -28,8 +48,8 @@
 }
 
 .headline {
-  margin-top: 16px;
-  font-size: clamp(2rem, 11vw, 3.75rem);
+  margin-top: .7rem;
+  font-size: clamp(2rem, 10vw, 3.3rem);
 }
 
 .headline > span {
@@ -50,45 +70,56 @@
   color: #59c9ac;
 }
 
+@media (min-width: 640px) {
+  .layout {
+    padding-inline: 1.5rem;
+  }
+}
+
 @media (min-width: 768px) {
-  .hero {
-    display: grid;
-    align-items: center;
-    min-height: min(39vw, 640px);
+  .layout {
+    grid-template-columns: 46% 54%;
+    grid-template-rows: 1fr auto;
+    padding-block: 2rem;
   }
 
-  .photo {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: min(62%, 1120px);
-    height: 100%;
-    margin: 0;
-    mask-image: linear-gradient(to right, transparent, rgb(0 0 0 / 0.12) 10%, black 36%);
+  .intro {
+    text-align: left;
   }
 
-  .photo img {
-    object-position: 48% 12%;
+  .intro > p:first-child {
+    justify-content: flex-start;
   }
 
   .headline {
-    font-size: clamp(2.75rem, 5.35vw, 4.75rem);
+    font-size: clamp(2.45rem, 5.2vw, 4.3rem);
+    margin-top: 1rem;
+  }
+
+  .description {
+    display: block;
+  }
+
+  .search {
+    grid-column: 1 / -1;
+    margin-top: 1rem;
   }
 }
 
-@media (min-width: 1850px) {
-  .photo {
-    right: calc((100% - 1850px) / 2);
-    mask-image: linear-gradient(to right, transparent, black 36%, black 92%, transparent);
-  }
-}
-
-@media (min-width: 768px) and (max-width: 1023px) {
-  .photo {
-    width: 58%;
-    mask-image: linear-gradient(to right, transparent, black 32%);
+@media (min-width: 1120px) {
+  .layout {
+    grid-template-columns: 48% 52%;
+    grid-template-rows: auto auto;
+    padding: 1.75rem 2rem;
   }
 
-  .photo img {
-    object-position: 45% top;
+  .intro {
+    align-self: end;
+  }
+
+  .search {
+    grid-column: 1;
+    align-self: start;
+    margin-top: 2rem;
   }
 }
